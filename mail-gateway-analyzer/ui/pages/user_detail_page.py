@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QHBoxLayout, QPushButton, QTabWidget
+from PySide6.QtWidgets import QGridLayout, QPushButton, QTabWidget
 
 from ui.components.chart_panel import ChartPanel
 from ui.components.data_table import DataTable
@@ -12,13 +12,12 @@ from ui.pages.base import Page
 from ui.styles import COLORS
 
 MESSAGE_COLUMNS = [
-    ("timestamp", "Time", 150),
-    ("sender", "Sender", 180),
-    ("recipient", "Recipient", 180),
-    ("subject", "Subject", 200),
-    ("risk_level", "Risk", 100, "risk"),
-    ("threat_type", "Threat", 140),
-    ("final_label", "Delivery", 180, "status"),
+    ("timestamp", "Time", 140),
+    ("sender", "Sender", 200),
+    ("recipient", "Recipient", 200),
+    ("subject", "Subject", 160),
+    ("risk_level", "Risk", 90, "risk"),
+    ("final_label", "Delivery", 140, "status"),
 ]
 
 
@@ -34,9 +33,13 @@ class UserDetailPage(Page):
         self.direction = ChartPanel("Gelen ve giden")
         self.threats = ChartPanel("Tehdit dağılımı")
         self.delivery = ChartPanel("Teslimat dağılımı")
-        charts = QHBoxLayout()
+        charts = QGridLayout()
         for chart in (self.trend, self.direction, self.threats, self.delivery):
-            charts.addWidget(chart)
+            chart.set_chart_height(118)
+        charts.addWidget(self.trend, 0, 0)
+        charts.addWidget(self.direction, 0, 1)
+        charts.addWidget(self.threats, 0, 2)
+        charts.addWidget(self.delivery, 0, 3)
         self.tabs = QTabWidget()
         self.received = self._table()
         self.sent = self._table()
@@ -55,12 +58,13 @@ class UserDetailPage(Page):
         self.tabs.addTab(self.history, "Risk History")
         self.body.addWidget(back, alignment=Qt.AlignmentFlag.AlignLeft)
         self.body.addWidget(self.profile)
-        self.body.addLayout(charts)
         self.body.addWidget(self.tabs, 1)
+        self.body.addLayout(charts)
+        self.tabs.setMinimumHeight(230)
         self._pages = {"received": 1, "sent": 1, "events": 1}
 
     def _table(self) -> DataTable:
-        table = DataTable(MESSAGE_COLUMNS, page_size=25)
+        table = DataTable(MESSAGE_COLUMNS, page_size=25, fit=True)
         table.activated.connect(lambda row: self.ctx.open_message.emit(row["id"]))
         table.page_changed.connect(lambda page, widget=table: self._page(widget, page))
         return table
@@ -156,11 +160,22 @@ class UserDetailPage(Page):
             return
 
         def draw(ax, points) -> None:
-            labels = [str(row[key]) for row in rows]
+            short = {
+                "Suspicious URL": "URL",
+                "Malicious Attachment": "Ek",
+                "Phishing": "Phish",
+                "delivered": "İletildi",
+                "blocked": "Engel",
+                "quarantined": "Karantina",
+                "deleted": "Silindi",
+                "stripped": "Temiz",
+                "rejected": "Red",
+            }
+            labels = [short.get(str(row[key]), str(row[key])) for row in rows]
             values = [row["n"] for row in rows]
             bars = ax.bar(labels, values, color="#3987E8")
             for bar, label, value in zip(bars, labels, values):
                 points.append((bar.get_x() + bar.get_width() / 2, value, f"{label}: {value}"))
-            ax.tick_params(axis="x", labelrotation=20)
+            ax.tick_params(axis="x", labelsize=7)
 
         panel.plot(draw)

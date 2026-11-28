@@ -17,7 +17,8 @@ class AboutPage(Page):
         title = QLabel("Mail Gateway Analyzer")
         title.setObjectName("PageTitle")
         body = QLabel(
-            f"Sürüm {APP_VERSION}\n\n"
+            f"Sürüm {APP_VERSION}\n"
+            "Made by Ismail\n\n"
             "Trend Micro Deep Discovery Email Inspector 5.1\n"
             "Dağıtım modu: MTA\n\n"
             "Bu uygulama Windows masaüstünde çevrimdışı çalışır. "

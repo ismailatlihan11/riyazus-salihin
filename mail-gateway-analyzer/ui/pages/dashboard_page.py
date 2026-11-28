@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QGridLayout, QLabel, QScrollArea, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QGridLayout, QHeaderView, QLabel, QScrollArea, QVBoxLayout, QWidget
 
 from ui.components.chart_panel import ChartPanel
 from ui.components.data_table import DataTable
@@ -45,36 +45,37 @@ class DashboardPage(Page):
         content_layout.setContentsMargins(0, 0, 0, 0)
         content_layout.setSpacing(14)
         self.cards = {
-            "total": KPICard("Total Emails", "mail"),
-            "incoming": KPICard("Incoming Emails", "traffic"),
-            "outgoing": KPICard("Outgoing Emails", "traffic"),
-            "delivered": KPICard("Successfully Delivered", "security"),
-            "blocked": KPICard("Blocked / Quarantined", "blocked"),
-            "risky": KPICard("Risky Emails Delivered", "risky"),
+            "total": KPICard("Total Emails", "mail", compact=True),
+            "incoming": KPICard("Incoming Emails", "traffic", compact=True),
+            "outgoing": KPICard("Outgoing Emails", "traffic", compact=True),
+            "delivered": KPICard("Successfully Delivered", "security", compact=True),
+            "blocked": KPICard("Blocked / Quarantined", "blocked", compact=True),
+            "risky": KPICard("Risky Emails Delivered", "risky", compact=True),
         }
         for index, card in enumerate(self.cards.values()):
-            content_layout.addWidget(card, 0, index)
+            content_layout.addWidget(card, index // 3, (index % 3) * 2, 1, 2)
         self.trend = ChartPanel("Email Traffic Trend")
         self.threats = ChartPanel("Threat Distribution")
-        content_layout.addWidget(self.trend, 1, 0, 1, 3)
-        content_layout.addWidget(self.threats, 1, 3, 1, 3)
+        self.trend.set_chart_height(112)
+        self.threats.set_chart_height(112)
+        content_layout.addWidget(self.trend, 2, 0, 1, 3)
+        content_layout.addWidget(self.threats, 2, 3, 1, 3)
         self.users = DataTable([
-            ("email", "User", 220),
-            ("risky_delivered", "Received Risky Emails", 160),
-            ("high_received", "High Risk", 100),
-            ("score", "Exposure Score", 140, "score"),
-            ("category", "Risk Category", 140, "risk"),
-        ], page_size=8)
+            ("email", "User", 180),
+            ("risky_delivered", "Risky", 70),
+            ("high_received", "High", 70),
+            ("score", "Score", 90, "score"),
+            ("category", "Category", 100, "risk"),
+        ], page_size=8, fit=True)
         self.users.pager.setVisible(False)
         self.users.activated.connect(lambda row: self.ctx.open_user.emit(row["email"]))
         self.events = DataTable([
-            ("timestamp", "Time", 150),
-            ("sender", "Sender", 180),
-            ("recipient", "Recipient", 180),
-            ("threat_name", "Threat", 140),
-            ("risk_level", "Risk", 100, "risk"),
-            ("final_label", "Delivery Status", 180, "status"),
-        ], page_size=8)
+            ("timestamp", "Time", 130),
+            ("sender", "Sender", 150),
+            ("recipient", "Recipient", 150),
+            ("threat_name", "Threat", 110),
+            ("risk_level", "Risk", 80, "risk"),
+        ], page_size=8, fit=True)
         self.events.pager.setVisible(False)
         self.events.activated.connect(lambda row: self.ctx.open_message.emit(row["id"]))
         left = QWidget()
@@ -91,8 +92,19 @@ class DashboardPage(Page):
         right_title.setObjectName("SectionTitle")
         right_layout.addWidget(right_title)
         right_layout.addWidget(self.events)
-        content_layout.addWidget(left, 2, 0, 1, 3)
-        content_layout.addWidget(right, 2, 3, 1, 3)
+        content_layout.addWidget(left, 3, 0, 1, 6)
+        content_layout.addWidget(right, 4, 0, 1, 6)
+        self.users.setMaximumHeight(118)
+        self.events.setMaximumHeight(188)
+        users_header = self.users.view.horizontalHeader()
+        users_header.setStretchLastSection(False)
+        users_header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        users_header.setSectionResizeMode(0, QHeaderView.ResizeMode.Stretch)
+        events_header = self.events.view.horizontalHeader()
+        events_header.setStretchLastSection(False)
+        events_header.setSectionResizeMode(QHeaderView.ResizeMode.ResizeToContents)
+        events_header.setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
+        events_header.setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QScrollArea.Shape.NoFrame)
@@ -114,19 +126,19 @@ class DashboardPage(Page):
         previous_blocked = None
         if comparison:
             previous_blocked = comparison["blocked"] + comparison["quarantined"] + comparison["rejected"] + comparison["deleted"]
-        self.cards["total"].set_metric(counts["total"], f"Alıcı düzeyinde kayıt · {counts['distinct']} benzersiz ileti", _delta(counts["total"], comparison, "total"))
-        self.cards["incoming"].set_metric(data["incoming"], "Gelen yön olarak sınıflanan kayıt", None)
-        self.cards["outgoing"].set_metric(data["outgoing"], "Giden yön olarak sınıflanan kayıt", None)
-        self.cards["delivered"].set_metric(counts["delivered"], "Nihai durum: iletildi", _delta(counts["delivered"], comparison, "delivered"), "success")
+        self.cards["total"].set_metric(counts["total"], f"{counts['distinct']} benzersiz ileti", _delta(counts["total"], comparison, "total"))
+        self.cards["incoming"].set_metric(data["incoming"], "Gelen kayıt", None)
+        self.cards["outgoing"].set_metric(data["outgoing"], "Giden kayıt", None)
+        self.cards["delivered"].set_metric(counts["delivered"], "Alıcıya ulaştı", _delta(counts["delivered"], comparison, "delivered"), "success")
         self.cards["blocked"].set_metric(
             blocked,
-            f"Engellenen {counts['blocked']} · Karantina {counts['quarantined']} · Silinen {counts['deleted']}",
+            f"Engel {counts['blocked']} · Karantina {counts['quarantined']} · Silinen {counts['deleted']}",
             _delta(blocked, {"blocked": previous_blocked} if previous_blocked else None, "blocked"),
             "high" if blocked else "default",
         )
         self.cards["risky"].set_metric(
             data["risky_delivered"],
-            "Tespit edilip alıcıya ulaşan kayıt. Temizlenen veya karantina ayrıdır.",
+            "Tespit edilip iletildi",
             None,
             "critical" if data["risky_delivered"] else "default",
         )

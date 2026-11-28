@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QFrame, QGridLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ui.components.kpi_card import KPICard
 from ui.components.risk_badge import RiskBadge
@@ -37,9 +37,9 @@ class UserProfileWidget(QWidget):
             ("blocked", "Blocked"),
             ("quarantined", "Quarantined"),
         )):
-            card = KPICard(title)
+            card = KPICard(title, compact=True)
             self.kpis[key] = card
-            kpis.addWidget(card, index // 4, index % 4)
+            kpis.addWidget(card, 0, index)
         self.layout.addLayout(kpis)
 
     def _score_card(self, title: str) -> dict:
@@ -48,15 +48,20 @@ class UserProfileWidget(QWidget):
         layout = QVBoxLayout(frame)
         heading = QLabel(title)
         heading.setObjectName("SectionTitle")
+        heading.setWordWrap(True)
         value = QLabel("—")
         value.setObjectName("KpiValue")
         badge = RiskBadge("Veri mevcut değil")
+        badge.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
+        badge_row = QHBoxLayout()
+        badge_row.addWidget(badge)
+        badge_row.addStretch(1)
         detail = QLabel("")
         detail.setWordWrap(True)
         detail.setObjectName("Secondary")
         layout.addWidget(heading)
         layout.addWidget(value)
-        layout.addWidget(badge)
+        layout.addLayout(badge_row)
         layout.addWidget(detail)
         return {"frame": frame, "value": value, "badge": badge, "detail": detail}
 
@@ -67,7 +72,7 @@ class UserProfileWidget(QWidget):
         self._fill(self.outbound, None if profile is None else profile["outbound"])
         for key, card in self.kpis.items():
             value = counts.get(key)
-            card.set_metric("Veri mevcut değil" if value is None else value, "Alıcı düzeyinde kayıt")
+            card.set_metric("Veri mevcut değil" if value is None else value, "")
 
     def _fill(self, widgets: dict, summary: dict | None) -> None:
         if not summary or summary["score"] is None:
@@ -77,7 +82,5 @@ class UserProfileWidget(QWidget):
             return
         widgets["value"].setText(f"{summary['score']} / 100")
         widgets["badge"].set_level(summary["category"])
-        threats = ", ".join(summary["top_threats"]) or "Belirgin tehdit katkısı yok"
-        widgets["detail"].setText(
-            f"Katkı sağlayan ileti: {summary['contributing']}. Başlıca türler: {threats}\n{summary['explanation']}"
-        )
+        widgets["detail"].setText(f"{summary['contributing']} ileti bu skora girdi.")
+        widgets["detail"].setToolTip(summary["explanation"])

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtCore import Signal
+from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout
 
 from ui.icons import icon
@@ -14,7 +14,7 @@ class HeaderWidget(QFrame):
     def __init__(self, parent=None) -> None:
         super().__init__(parent)
         self.setObjectName("Header")
-        self.setFixedHeight(72)
+        self.setFixedHeight(84)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(22, 10, 18, 10)
         text = QVBoxLayout()
@@ -29,6 +29,8 @@ class HeaderWidget(QFrame):
         self.meta = QLabel("Veri kümesi yok")
         self.meta.setObjectName("Secondary")
         self.meta.setWordWrap(True)
+        self.meta.setMaximumWidth(460)
+        self.meta.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         layout.addWidget(self.meta)
         settings = QPushButton("Ayarlar")
         settings.setIcon(icon("settings", "#A5B4C7"))
@@ -46,6 +48,5 @@ class HeaderWidget(QFrame):
         start = (session.get("period_start") or "Veri mevcut değil")[:16]
         end = (session.get("period_end") or "Veri mevcut değil")[:16]
         self.meta.setText(
-            f"Analiz tarihi: {period}   ·   Dönem: {start} — {end}\n"
-            f"Son içe aktarma: {session.get('imported_at')}   ·   DDEI 5.1   ·   MTA   ·   Çevrimdışı"
+            f"{period}\n{start} — {end}  ·  DDEI 5.1  ·  MTA  ·  Çevrimdışı"
         )

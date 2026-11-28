@@ -46,17 +46,18 @@ class UserAnalysisPage(Page):
         layout = QVBoxLayout(host)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(12)
-        cards = QHBoxLayout()
+        from PySide6.QtWidgets import QGridLayout
+        cards = QGridLayout()
         self.kpis = {
-            "users": KPICard("Total Internal Users", "users"),
-            "sent": KPICard("Total Emails Sent", "mail"),
-            "received": KPICard("Total Emails Received", "mail"),
-            "high": KPICard("High Risk Users", "risky"),
-            "critical": KPICard("Critical Risk Users", "risky"),
-            "outbound": KPICard("Risky Outbound Users", "traffic"),
+            "users": KPICard("Total Internal Users", "users", compact=True),
+            "sent": KPICard("Total Emails Sent", "mail", compact=True),
+            "received": KPICard("Total Emails Received", "mail", compact=True),
+            "high": KPICard("High Risk Users", "risky", compact=True),
+            "critical": KPICard("Critical Risk Users", "risky", compact=True),
+            "outbound": KPICard("Risky Outbound Users", "traffic", compact=True),
         }
-        for card in self.kpis.values():
-            cards.addWidget(card)
+        for index, card in enumerate(self.kpis.values()):
+            cards.addWidget(card, index // 3, index % 3)
         layout.addLayout(cards)
         bar = FilterBar()
         self.dates = DateRangePicker()

@@ -73,8 +73,11 @@ class SidebarWidget(QFrame):
                 self.buttons[page_id] = button
                 layout.addWidget(button)
         layout.addStretch(1)
+        made = QLabel("Made by Ismail")
+        made.setStyleSheet("font-size: 13px; font-weight: 600; color: #F1F5F9;")
         mode = QLabel("MTA  ·  Çevrimdışı")
         mode.setObjectName("Muted")
+        layout.addWidget(made)
         layout.addWidget(mode)
         self.buttons["dashboard"].setChecked(True)
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel
+from PySide6.QtWidgets import QCheckBox, QGridLayout, QLabel, QVBoxLayout, QWidget
 
 from ui.components.data_table import DataTable
 from ui.components.date_range import DateRangePicker
@@ -15,24 +15,30 @@ class RiskyDeliveredPage(Page):
     def __init__(self, ctx, parent=None) -> None:
         super().__init__(ctx, parent)
         self.page = 1
-        banner = QLabel("Uyarı: bu ekran tehdit tespit edilmesine rağmen alıcıya ulaşan iletileri gösterir. Temizlenen, karantinaya alınan ve durumu bilinmeyen kayıtlar farklı durum etiketleri taşır.")
+        banner = QLabel("Uyarı: tehdit tespit edilmesine rağmen alıcıya ulaşan iletiler. Temizlenen, karantina ve bilinmeyen teslimat ayrı etiketlenir.")
         banner.setWordWrap(True)
-        banner.setObjectName("SectionTitle")
+        banner.setObjectName("Secondary")
         self.body.addWidget(banner)
-        cards = QHBoxLayout()
+        cards = QGridLayout()
         self.kpis = {
-            "total": KPICard("Total Risky Delivered", "risky"),
-            "high": KPICard("High Risk Delivered", "risky"),
-            "medium": KPICard("Medium Risk Delivered", "risky"),
-            "phishing": KPICard("Phishing Delivered", "threat"),
-            "malware": KPICard("Malware Delivered", "threat"),
-            "url": KPICard("Suspicious URL Delivered", "domain"),
+            "total": KPICard("Total Risky Delivered", "risky", compact=True),
+            "high": KPICard("High Risk Delivered", "risky", compact=True),
+            "medium": KPICard("Medium Risk Delivered", "risky", compact=True),
+            "phishing": KPICard("Phishing Delivered", "threat", compact=True),
+            "malware": KPICard("Malware Delivered", "threat", compact=True),
+            "url": KPICard("Suspicious URL Delivered", "domain", compact=True),
         }
-        for card in self.kpis.values():
-            cards.addWidget(card)
+        for index, card in enumerate(self.kpis.values()):
+            cards.addWidget(card, index // 3, index % 3)
         self.body.addLayout(cards)
         bar = FilterBar()
         self.dates = DateRangePicker()
+        filters = QWidget()
+        filters_layout = QVBoxLayout(filters)
+        filters_layout.setContentsMargins(0, 0, 0, 0)
+        filters_layout.setSpacing(8)
+        filters_layout.addWidget(bar)
+        filters_layout.addWidget(self.dates)
         self.boxes = {}
         for key, label in (("High", "High"), ("Medium", "Medium"), ("Low", "Low"), ("Unrated", "Unrated"), ("Unavailable", "Unavailable")):
             box = QCheckBox(label)
@@ -41,21 +47,16 @@ class RiskyDeliveredPage(Page):
             self.boxes[key] = box
             bar.add(box)
         self.dates.changed.connect(lambda _value: self.refresh())
-        bar.add(self.dates)
-        self.body.addWidget(bar)
+        self.body.addWidget(filters)
         self.table = DataTable([
-            ("timestamp", "Detection Time", 150),
-            ("sender", "Sender", 170),
-            ("recipient", "Recipient", 170),
-            ("subject", "Subject", 200),
-            ("threat_type", "Threat Type", 140),
-            ("threat_name", "Threat Name", 150),
-            ("risk_level", "DDEI Risk Level", 120, "risk"),
-            ("action_raw", "Policy Action", 120),
-            ("status_raw", "Latest Status", 130),
-            ("final_label", "Final Delivery Status", 200, "status"),
-            ("message_id", "Message ID", 160),
-        ])
+            ("timestamp", "Time", 140),
+            ("sender", "Sender", 180),
+            ("recipient", "Recipient", 180),
+            ("subject", "Subject", 140),
+            ("threat_name", "Threat", 120),
+            ("risk_level", "Risk", 90, "risk"),
+            ("final_label", "Delivery", 150, "status"),
+        ], fit=True)
         self.table.activated.connect(lambda row: self.ctx.open_message.emit(row["id"]))
         self.table.page_changed.connect(self._set_page)
         self.body.addWidget(self.table, 1)

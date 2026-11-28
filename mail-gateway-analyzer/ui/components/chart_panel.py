@@ -14,7 +14,7 @@ class ChartPanel(QWidget):
         super().__init__(parent)
         self.figure = Figure(figsize=(6, 3.2), layout="constrained")
         self.canvas = FigureCanvasQTAgg(self.figure)
-        self.canvas.setMinimumHeight(260)
+        self.canvas.setMinimumHeight(220)
         self.axis = self.figure.add_subplot(111)
         self._title = QLabel(title)
         self._title.setObjectName("SectionTitle")
@@ -27,6 +27,10 @@ class ChartPanel(QWidget):
         layout.addWidget(self._title)
         layout.addWidget(self.canvas, 1)
         self.clear("Veri yok")
+
+    def set_chart_height(self, height: int) -> None:
+        self.canvas.setMinimumHeight(height)
+        self.canvas.setMaximumHeight(height)
 
     def clear(self, message: str = "Veri yok") -> None:
         self.axis.clear()

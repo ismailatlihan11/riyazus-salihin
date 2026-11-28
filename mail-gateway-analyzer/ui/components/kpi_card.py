@@ -9,11 +9,11 @@ from ui.icons import icon
 
 
 class KPICard(QFrame):
-    def __init__(self, title: str, icon_name: str = "mail", parent=None) -> None:
+    def __init__(self, title: str, icon_name: str = "mail", parent=None, *, compact: bool = False) -> None:
         super().__init__(parent)
         self.setObjectName("Card")
         self.setProperty("tone", "default")
-        self.setMinimumHeight(118)
+        self.setMinimumHeight(78 if compact else 132)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(14, 12, 14, 12)
         layout.setSpacing(4)
@@ -27,6 +27,8 @@ class KPICard(QFrame):
         top.addWidget(self._title, 1)
         self._value = QLabel("0")
         self._value.setObjectName("KpiValue")
+        if compact:
+            self._value.setStyleSheet("font-size: 22px; font-weight: 600;")
         self._delta = QLabel("")
         self._delta.setObjectName("Caption")
         self._caption = QLabel("")

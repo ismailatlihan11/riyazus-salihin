@@ -79,6 +79,8 @@ class BadgeDelegate(QStyledItemDelegate):
         else:
             color = QColor(RISK_COLORS.get(str(value), "#94A3B8"))
         rect = option.rect.adjusted(8, 8, -8, -8)
+        text_width = painter.fontMetrics().horizontalAdvance(str(text)) + 28
+        rect.setWidth(min(rect.width(), max(text_width, 72)))
         painter.setPen(color)
         painter.setBrush(QColor(color.red(), color.green(), color.blue(), 36))
         painter.drawRoundedRect(rect, 8, 8)
@@ -87,6 +89,7 @@ class BadgeDelegate(QStyledItemDelegate):
 
     def _paint_score(self, painter: QPainter, option, value) -> None:
         rect = option.rect.adjusted(8, 12, -8, -12)
+        rect.setWidth(min(rect.width(), 72))
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor("#0B1220"))
         painter.drawRoundedRect(rect, 4, 4)
@@ -109,7 +112,7 @@ class DataTable(QWidget):
     sort_changed = Signal(str, bool)
     page_changed = Signal(int)
 
-    def __init__(self, columns: list[tuple], parent=None, page_size: int = 50) -> None:
+    def __init__(self, columns: list[tuple], parent=None, page_size: int = 50, *, fit: bool = False) -> None:
         super().__init__(parent)
         self.page_size = page_size
         self.model = DictTableModel(columns)
@@ -126,6 +129,10 @@ class DataTable(QWidget):
         self.view.horizontalHeader().setFixedHeight(44)
         self.view.setShowGrid(False)
         self.view.setWordWrap(False)
+        self.view.setTextElideMode(Qt.TextElideMode.ElideRight)
+        self.view.horizontalHeader().setMinimumSectionSize(72)
+        if fit:
+            self.view.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         self.view.doubleClicked.connect(self._activate)
         self.view.horizontalHeader().sectionClicked.connect(self._sort)
         self._descending = True
